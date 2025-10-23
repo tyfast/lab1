@@ -1,0 +1,1 @@
+/usr/bin/c++  -Wall -Wextra -O3 -O3 -DNDEBUG CMakeFiles/train.dir/train.cpp.o -o bin/train  libmlp_lib.a /usr/lib/gcc/x86_64-linux-gnu/11/libgomp.so /usr/lib/x86_64-linux-gnu/libpthread.a 

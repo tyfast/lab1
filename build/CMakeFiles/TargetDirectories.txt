@@ -1,0 +1,9 @@
+/home/ty/lab1/build/CMakeFiles/mlp_lib.dir
+/home/ty/lab1/build/CMakeFiles/train.dir
+/home/ty/lab1/build/CMakeFiles/validate.dir
+/home/ty/lab1/build/CMakeFiles/edit_cache.dir
+/home/ty/lab1/build/CMakeFiles/rebuild_cache.dir
+/home/ty/lab1/build/CMakeFiles/list_install_components.dir
+/home/ty/lab1/build/CMakeFiles/install.dir
+/home/ty/lab1/build/CMakeFiles/install/local.dir
+/home/ty/lab1/build/CMakeFiles/install/strip.dir
