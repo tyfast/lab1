@@ -149,36 +149,70 @@ int main() {
   const int epochs = 500;
   double learning_rate = 0.001;
   const int batch_size = 64;
+  // 可配置项：评估频率与保存策略
+  const int eval_every = 5; // 每 eval_every 个 epoch 做一次验证/打印/保存
+  int improvement_count = 0; // 记录验证损失改善的次数
+  const int save_every_improvements = 10; // 每多少次改善保存一次模型（例如10 -> 第1、11、21...次）
 
   // 记录训练历史
   std::vector<double> train_losses, val_losses;
   double best_val_loss = std::numeric_limits<double>::infinity();
   int best_epoch = -1;
+  // 早停与学习率衰减参数
+  int epochs_no_improve = 0;
+  const int patience = 25; // 如果验证损失连续 patience 个 epoch 没有改善，则早停
+  const int lr_patience = 10; // 学习率衰减的耐心值
+  const double lr_factor = 0.2; // 学习率衰减因子
 
   auto start_time = std::chrono::high_resolution_clock::now();
 
   for (int epoch = 0; epoch < epochs; ++epoch) {
     model.train(train_inputs, train_targets, learning_rate, batch_size);
 
-    // 计算损失
-    double train_loss = model.evaluate(train_inputs, train_targets);
-    double val_loss = model.evaluate(val_inputs, val_targets);
+    // 评估与打印仅在每 eval_every 个 epoch 或最后一个 epoch 时执行
+    if (epoch % eval_every == 0 || epoch == epochs - 1) {
+      // 计算损失
+      double train_loss = model.evaluate(train_inputs, train_targets);
+      double val_loss = model.evaluate(val_inputs, val_targets);
 
-    train_losses.push_back(train_loss);
-    val_losses.push_back(val_loss);
+      train_losses.push_back(train_loss);
+      val_losses.push_back(val_loss);
 
-    // 打印进度
-    if (epoch % 10 == 0 || epoch == epochs - 1) {
+      // 打印进度
       print_training_progress(epoch, epochs, train_loss, val_loss);
-    }
 
-    if (val_loss < best_val_loss) {
-      best_val_loss = val_loss;
-      best_epoch = epoch;
-      model.save_model("best_model.txt");
-      std::cout << "✓ 保存最佳模型，验证损失: " << std::fixed
-                << std::setprecision(6) << val_loss << std::endl;
-    }
+      if (val_loss < best_val_loss) {
+        best_val_loss = val_loss;
+        best_epoch = epoch;
+        epochs_no_improve = 0; // 重置未改善计数
+        improvement_count++;
+        // 仅在第 1、(1+save_every_improvements)、... 次改善时保存模型
+        if ((improvement_count - 1) % save_every_improvements == 0) {
+          model.save_model("best_model.txt");
+          std::cout << "✓ 保存最佳模型，验证损失: " << std::fixed
+                    << std::setprecision(6) << val_loss << std::endl;
+        } else {
+          std::cout << "验证损失改善（第 " << improvement_count << " 次），但未保存模型（按 save_every_improvements 策略）" << std::endl;
+        }
+      } else {
+        // 验证损失未改善
+        epochs_no_improve++;
+
+        // 学习率衰减逻辑：当未改善的 epoch 数达到 lr_patience 的倍数时衰减
+        if (epochs_no_improve > 0 && (epochs_no_improve % lr_patience) == 0) {
+          learning_rate *= lr_factor;
+          std::cout << "学习率衰减! 新的学习率: " << std::scientific
+                    << std::setprecision(6) << learning_rate << std::endl;
+        }
+
+        // 早停判断
+        if (epochs_no_improve >= patience) {
+          std::cout << "早停触发: 验证损失已在 " << patience
+                    << " 个 epoch 内无改善，提前停止训练。" << std::endl;
+          break;
+        }
+      }
+    } // end eval_every block
   }
 
   auto end_time = std::chrono::high_resolution_clock::now();

@@ -37,14 +37,31 @@ MLP::MLP(int input_size, const std::vector<int> &hidden_sizes, int output_size,
 }
 
 void MLP::initialize_weights() {
+  // 使用 He 初始化（针对 ReLU 隐藏层）
+  // 对于隐藏层（ReLU），采用标准差 sqrt(2 / fan_in)
+  // 对于输出层（线性），采用更保守的 Xavier-like 初始化 sqrt(1 / fan_in)
   for (size_t layer = 0; layer < weights_.size(); ++layer) {
-    const int in = layer_input_sizes_[layer];
-    const int out = layer_output_sizes_[layer];
+    const int fan_in = layer_input_sizes_[layer];
+    const int fan_out = layer_output_sizes_[layer];
     auto &w = weights_[layer];
-    for (int j = 0; j < out; ++j) {
-      double *row = w.data() + static_cast<size_t>(j) * in;
-      for (int k = 0; k < in; ++k) {
-        row[k] = normal_dist_(rng_);
+
+    // 防护：避免 fan_in 为 0（虽然正常网络不应出现）
+    double std_dev = 0.01;
+    if (fan_in > 0) {
+      if (layer < weights_.size() - 1) {
+        // 隐藏层（ReLU）使用 He 初始化
+        std_dev = std::sqrt(2.0 / static_cast<double>(fan_in));
+      } else {
+        // 输出层（线性）使用较小方差的 Xavier-like 初始化
+        std_dev = std::sqrt(1.0 / static_cast<double>(fan_in));
+      }
+    }
+
+    std::normal_distribution<double> dist(0.0, std_dev);
+    for (int j = 0; j < fan_out; ++j) {
+      double *row = w.data() + static_cast<size_t>(j) * fan_in;
+      for (int k = 0; k < fan_in; ++k) {
+        row[k] = dist(rng_);
       }
     }
   }
